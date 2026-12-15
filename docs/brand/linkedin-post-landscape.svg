@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="627" viewBox="0 0 1200 627"><defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0B2F40"/><stop offset="0.55" stop-color="#1B5E7B"/><stop offset="1" stop-color="#3AA6C4"/>
+  </linearGradient>
+  <linearGradient id="ic" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1B5E7B"/><stop offset="1" stop-color="#3AA6C4"/>
+  </linearGradient>
+</defs><rect width="1200" height="627" fill="url(#bg)"/>
+<circle cx="1104.0" cy="31.35" r="336.00000000000006" fill="#fff" opacity="0.05"/>
+<circle cx="744.0" cy="658.35" r="264.0" fill="#fff" opacity="0.05"/><rect x="80" y="70" width="110" height="110" rx="24.2" fill="url(#ic)"/>
+<g transform="translate(100.9,90.9) scale(2.8416666666666663)"><path fill="#fff" fill-rule="evenodd" d="M4,3h16a2,2 0,0 1,2 2v11a2,2 0,0 1,-2 2h-9l-5,4v-4H4a2,2 0,0 1,-2 -2V5a2,2 0,0 1,2 -2zM6,8h9.2l-1.6,-1.6L14.6,5.4 18,8.8l-3.4,3.4 -1,-1L15.2,9.6H6zM18,13.4H8.8l1.6,1.6 -1,1L6,12.6l3.4,-3.4 1,1L8.8,11.8H18z"/></g><text x="80" y="270" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="88" font-weight="800" fill="#fff" letter-spacing="-1">Rosetta SMS</text><text x="80" y="334.6" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="34" fill="#fff" opacity="0.92">Read SMS in any language.</text><text x="80" y="370" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="26" fill="#fff" opacity="0.85">On-device translation · works with any SMS app</text><rect x="80" y="500" width="146.88" height="41.8" rx="20.9" fill="#fff" opacity="0.14"/><text x="153.44" y="529.04" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#fff">On-device</text><rect x="238.88" y="500" width="208.48000000000002" height="41.8" rx="20.9" fill="#fff" opacity="0.14"/><text x="343.12" y="529.04" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#fff">Auto or manual</text><rect x="459.36" y="500" width="159.20000000000002" height="41.8" rx="20.9" fill="#fff" opacity="0.14"/><text x="538.96" y="529.04" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#fff">Rule-based</text><rect x="630.5600000000001" y="500" width="171.52" height="41.8" rx="20.9" fill="#fff" opacity="0.14"/><text x="716.32" y="529.04" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22" fill="#fff">Any SMS app</text><g transform="translate(640,100) scale(0.9)"><g>
+  <rect x="0" y="0" width="470" height="120" rx="38.4" fill="#fff" opacity="0.16"/>
+  <polygon points="26,118 26,146 62,118" fill="#fff" opacity="0.16"/>
+  <text x="28" y="48.0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22.32" font-weight="700" letter-spacing="2" fill="#FFC857">ES</text>
+  <text x="28" y="88.8" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="36.0" fill="#fff">¿Nos vemos a las ocho?</text>
+</g><circle cx="250" cy="178" r="26" fill="#FFC857"/><g transform="translate(232,160) scale(1.5)"><path fill="#0B2F40" fill-rule="evenodd" d="M12,4v10.2l-3.6,-3.6L7,12l6,6 6,-6 -1.4,-1.4 -3.6,3.6V4z" transform="translate(-1,-1) scale(1)"/></g><g>
+  <rect x="90" y="230" width="470" height="120" rx="38.4" fill="#fff" opacity="1"/>
+  <polygon points="534,348 534,376 498,348" fill="#fff" opacity="1"/>
+  <text x="118" y="278.0" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="22.32" font-weight="700" letter-spacing="2" fill="#1B5E7B">EN</text>
+  <text x="118" y="318.8" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="36.0" fill="#0B2F40">Shall we meet at eight?</text>
+</g></g></svg>
