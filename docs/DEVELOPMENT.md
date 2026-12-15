@@ -9,7 +9,7 @@ JDK 17 · Android SDK (platform 37.2 + build-tools; Gradle auto-installs if lice
 ```bash
 ./gradlew :app:testDebugUnitTest     # unit tests
 ./gradlew :app:assembleDebug         # debug APK
-./gradlew :app:installDebug          # install on connected device
+./gradlew :app:assembleRelease       # shrunk (R8) per-ABI APKs, ~15-20 MB (unsigned — sign before installing)
 python3 docs/brand/generate.py       # regenerate logos/banners
 ```
 
@@ -47,3 +47,6 @@ docs/                           Documentation + brand/
 - **Nothing happens**: Notification access granted? App is in *Watched apps*? Disable battery optimisation for Rosetta if your OEM kills listeners.
 - **"Rosetta" missing from selection menu**: some apps/OEMs hide it under ⋮ / More, or don't support `PROCESS_TEXT`; use Share.
 - **Build: "requires compileSdk 37.2"**: let Gradle install it (accept licenses via `sdkmanager --licenses`).
+
+## APK size
+Debug builds are unshrunk; release builds use R8 and one APK per ABI (`arm64-v8a`, `armeabi-v7a`; x86 dropped). Roughly: debug universal 82 MB → release arm64 ≈ 20 MB, of which `libtranslate_jni.so` (ML Kit engine) is ≈ 16 MB and is not removable without dropping ML Kit. Language packs are **not** in the APK; they are downloaded to app storage on demand.

@@ -3,6 +3,13 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Languages tab: "On this device" section with per-language Delete and Delete all (with confirmation and an English-bridge warning).
+- Release build: R8 shrinking + per-ABI APKs (arm64 ≈ 20 MB, down from 82 MB universal debug).
+
+### Fixed
+- Only the default SMS app is watched automatically (previously every `smsto:` handler, incl. WhatsApp).
+- Sender falls back to the app name when the notification has no title.
 
 ## [0.1.0] - unreleased (on develop; not yet tagged)
 ### Added

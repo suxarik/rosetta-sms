@@ -17,7 +17,20 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    // Native ML Kit libraries dominate the APK (~17 MB per CPU architecture). A phone needs only one,
+    // so build one APK per ABI (Play's app bundle does the same automatically). x86 is emulator-only.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
         }
     }
 
