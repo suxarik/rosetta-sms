@@ -37,11 +37,11 @@ flowchart LR
 | `Notifier` | `core/` | Channels; builds translated / prompt notifications, copying the original's content intent and actions (reply, mark-read). |
 | `TranslateActionReceiver` | `core/` | Handles the *Translate* button. |
 | `Store` | `core/` | Settings + rules as JSON in SharedPreferences, exposed as `StateFlow`. |
-| `Apps` | `core/` | Discovers SMS-capable apps (`smsto:` handlers + default SMS app) and launcher apps for the "watch another app" picker. |
+| `Apps` | `core/` | Finds the current default SMS app (fallback: `SMS_DELIVER` receivers guarded by `BROADCAST_SMS`) and launcher apps for the "watch another app" picker. |
 | UI | `ui/` | Jetpack Compose: Home, Rules, Languages, Translate; `TranslateTextActivity` dialog. |
 
 ## Auto-mode details
-- **Watched apps** = auto-detected SMS apps ∪ user-added apps. Package visibility uses `<queries>`, not `QUERY_ALL_PACKAGES`.
+- **Watched apps** = the current default SMS app (re-evaluated, so switching SMS apps just works) ∪ user-added apps. Package visibility uses `<queries>`, not `QUERY_ALL_PACKAGES`.
 - **Which message?** The newest entry of the `MessagingStyle` (own outgoing messages skipped); fallback to `EXTRA_BIG_TEXT`/`EXTRA_TEXT`.
 - **Replace original**: we post ours with a stable id derived from the original's key, then `cancelNotification(key)`. We remember keys we cancelled so `onNotificationRemoved` doesn't also remove our translation. If the user reads the thread in the SMS app (original removed by the app), ours is removed too.
 - **Silent heads-up**: the translated channel is high-importance but muted — the original app already made the sound.

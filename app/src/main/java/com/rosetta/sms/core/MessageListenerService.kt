@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.ComponentName
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.rosetta.sms.rosetta
 import kotlinx.coroutines.launch
@@ -18,6 +19,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class MessageListenerService : NotificationListenerService() {
 
+    private companion object { const val TAG = "RosettaListener" }
+
     private class Handled(val textHash: Int, val ourId: Int)
 
     private val handled = ConcurrentHashMap<String, Handled>()
@@ -25,7 +28,12 @@ class MessageListenerService : NotificationListenerService() {
 
     @Volatile private var smsAppsCache: Pair<Long, Set<String>>? = null
 
+    override fun onListenerConnected() {
+        Log.i(TAG, "listener connected; watching ${Apps.smsApps(this)}")
+    }
+
     override fun onListenerDisconnected() {
+        Log.w(TAG, "listener disconnected")
         // System may unbind us (e.g. after memory pressure); ask to be rebound.
         requestRebind(ComponentName(this, MessageListenerService::class.java))
     }
@@ -35,6 +43,7 @@ class MessageListenerService : NotificationListenerService() {
         val settings = app.store.settings.value
         if (!settings.enabled || sbn.packageName == packageName) return
         if (sbn.packageName !in watchedApps(settings)) return
+        Log.i(TAG, "watched notification from ${sbn.packageName}")
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
         val msg = extract(sbn) ?: return
@@ -45,6 +54,8 @@ class MessageListenerService : NotificationListenerService() {
         app.appScope.launch {
             val detected = runCatching { app.engine.detect(msg.text) }.getOrNull()
             val decision = RuleEngine.decide(app.store.rules.value, settings, msg, detected)
+            // Metadata only — message text and sender are never logged.
+            Log.i(TAG, "detected=$detected mode=${decision.mode} target=${decision.target} rule=${decision.reason} len=${msg.text.length}")
             when (decision.mode) {
                 Mode.OFF -> Unit
                 Mode.MANUAL -> {
@@ -54,6 +65,7 @@ class MessageListenerService : NotificationListenerService() {
                 }
                 Mode.AUTO -> {
                     val r = app.engine.translate(msg.text, decision.target, from = detected, wifiOnly = settings.wifiOnlyDownloads)
+                    Log.i(TAG, "translate result=${r::class.simpleName}" + ((r as? TResult.Failed)?.let { " error=${it.error::class.simpleName}: ${it.error.message}" } ?: ""))
                     if (r is TResult.Ok) {
                         Notifier.postTranslated(applicationContext, sbn, msg, r)
                         if (settings.replaceOriginal && sbn.isClearable) {
@@ -98,7 +110,7 @@ class MessageListenerService : NotificationListenerService() {
         val sender = last?.person?.name?.toString()
             ?: style?.conversationTitle?.toString()
             ?: n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-            ?: ""
-        return IncomingMessage(sbn.packageName, sender, text)
+            ?: Apps.label(this, sbn.packageName)
+        return IncomingMessage(sbn.packageName, sender.ifBlank { Apps.label(this, sbn.packageName) }, text)
     }
 }

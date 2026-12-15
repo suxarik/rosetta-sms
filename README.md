@@ -30,7 +30,8 @@ No need to make Rosetta your default SMS app, and no SMS permissions are request
 - **Auto or manual**, globally or per rule. Manual shows a quiet notification with a *Translate* button.
 - **Rules** (first match wins): by app, sender name/number (contains or `re:` regex), and detected language → auto / manual / off + target language. [Details](docs/RULES.md).
 - **Language detection** per message; skips messages already in your target language.
-- **Offline** once language packs are downloaded (~30 MB each, ~60 languages).
+- **Offline** once language packs are downloaded (~30 MB each, ~60 languages). The **Languages** tab shows what's on the device and lets you delete any pack or all of them.
+- **Small**: ~20 MB release APK per CPU architecture (of which ~16 MB is Google's on-device translation engine).
 - **Private by design** — see [docs/PRIVACY.md](docs/PRIVACY.md).
 - Works with SMS apps (Google Messages, Samsung Messages, …) and optionally RCS/chat apps you add.
 
@@ -40,8 +41,8 @@ Requirements: JDK 17, Android SDK (Gradle downloads missing platform components 
 
 ```bash
 ./gradlew :app:testDebugUnitTest      # rule-engine tests
-./gradlew :app:assembleDebug          # → app/build/outputs/apk/debug/app-debug.apk
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleDebug          # → app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
 ```
 
 More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).

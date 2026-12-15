@@ -2,7 +2,6 @@ package com.rosetta.sms.core
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Telephony
 
 data class AppInfo(val pkg: String, val label: String)
@@ -13,15 +12,20 @@ object Apps {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrDefault(pkg)
 
-    /** Every app that can handle sms: links, plus the current default SMS app. This is what makes it work with "any" SMS app. */
+    /**
+     * The app that actually receives the user's SMS: the current default SMS app. Android delivers texts
+     * only to it, and following it means switching SMS apps "just works". If it can't be determined we
+     * fall back to genuine SMS receivers (SMS_DELIVER guarded by BROADCAST_SMS).
+     * Not `smsto:` handlers — WhatsApp, Zoom etc. also open sms links.
+     */
     fun smsApps(ctx: Context): Set<String> {
-        val pm = ctx.packageManager
-        val out = pm.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")), 0)
-            .map { it.activityInfo.packageName }
-            .toMutableSet()
-        runCatching { Telephony.Sms.getDefaultSmsPackage(ctx) }.getOrNull()?.let { out += it }
-        out.remove(ctx.packageName)
-        return out
+        val default = runCatching { Telephony.Sms.getDefaultSmsPackage(ctx) }.getOrNull()
+        val out = if (default != null) setOf(default) else
+            ctx.packageManager.queryBroadcastReceivers(Intent(Telephony.Sms.Intents.SMS_DELIVER_ACTION), 0)
+                .filter { it.activityInfo.permission == android.Manifest.permission.BROADCAST_SMS }
+                .map { it.activityInfo.packageName }
+                .toSet()
+        return out - ctx.packageName
     }
 
     fun launcherApps(ctx: Context): List<AppInfo> {
