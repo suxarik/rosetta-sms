@@ -84,6 +84,7 @@ More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 | [docs/RULES.md](docs/RULES.md) | Rule semantics + examples |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What is read, stored, and sent |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Build, test, project layout, manual test plan |
+| [docs/RELEASING.md](docs/RELEASING.md) | Cutting a release; tag → GitHub release automation; signing |
 | [docs/BRAND.md](docs/BRAND.md) | Logos, banners (GitHub / LinkedIn), how to regenerate |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Git-flow branching and commit conventions |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |

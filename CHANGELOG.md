@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Added
+- Release automation: pushing a `v*` tag builds the APKs and publishes a GitHub release (notes taken from this changelog). Debug pre-release by default; signed, shrunk release builds once signing secrets are configured. See `docs/RELEASING.md`.
+
 ## [0.1.0] - 2026-12-15
 
 First public build. **Debug build, early software** — see *Known issues*.

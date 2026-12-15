@@ -1,0 +1,120 @@
+name: Release
+
+# Push a tag like v0.2.0 (from main, after the release branch is merged) to publish a GitHub release.
+# Run it by hand from the Actions tab for a dry run: it builds everything and uploads the files as a
+# workflow artifact, but creates no release.
+#
+# Signing: if the secrets below exist, signed + shrunk release APKs are published; otherwise debug
+# APKs are published and the release is marked as a pre-release. See docs/RELEASING.md.
+#   ROSETTA_KEYSTORE_BASE64, ROSETTA_KEYSTORE_PASSWORD, ROSETTA_KEY_ALIAS, ROSETTA_KEY_PASSWORD
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the release
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: v
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n1)
+          [ -n "$VERSION" ] || { echo "::error::could not read versionName"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match versionName $VERSION in app/build.gradle.kts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes (also checks CHANGELOG has this version)
+        id: kind
+        env:
+          HAS_KEY: ${{ secrets.ROSETTA_KEYSTORE_BASE64 != '' }}
+        run: |
+          KIND=debug; [ "$HAS_KEY" = "true" ] && KIND=signed
+          echo "kind=$KIND" >> "$GITHUB_OUTPUT"
+          scripts/release-notes.sh "${{ steps.v.outputs.version }}" "$KIND" > "$RUNNER_TEMP/notes.md"
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Accept Android SDK licences
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
+      - name: Build signed release APKs
+        if: steps.kind.outputs.kind == 'signed'
+        env:
+          KEYSTORE_B64: ${{ secrets.ROSETTA_KEYSTORE_BASE64 }}
+          ROSETTA_KEYSTORE_PASSWORD: ${{ secrets.ROSETTA_KEYSTORE_PASSWORD }}
+          ROSETTA_KEY_ALIAS: ${{ secrets.ROSETTA_KEY_ALIAS }}
+          ROSETTA_KEY_PASSWORD: ${{ secrets.ROSETTA_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          ROSETTA_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew :app:assembleRelease --console=plain
+          rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Build debug APKs
+        if: steps.kind.outputs.kind == 'debug'
+        run: ./gradlew :app:assembleDebug --console=plain
+
+      - name: Collect, name and checksum APKs
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          KIND: ${{ steps.kind.outputs.kind }}
+        run: |
+          mkdir dist
+          if [ "$KIND" = signed ]; then SRC=release; PREFIX="rosetta-sms-v$VERSION"; else SRC=debug; PREFIX="rosetta-sms-v$VERSION-debug"; fi
+          for abi in arm64-v8a armeabi-v7a; do
+            cp "app/build/outputs/apk/$SRC/app-$abi-$SRC.apk" "dist/$PREFIX-$abi.apk"
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          for f in dist/*.apk; do
+            echo "$f"; "$APKSIGNER" verify --print-certs "$f" | grep -E "DN|^Verifies" | head -n1
+          done
+
+      - name: Dry run — keep files as a workflow artifact
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dry-run-${{ steps.v.outputs.version }}
+          path: |
+            dist/*
+            ${{ runner.temp }}/notes.md
+          retention-days: 7
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+          KIND: ${{ steps.kind.outputs.kind }}
+        run: |
+          FLAGS=()
+          TITLE="Rosetta SMS $VERSION"
+          # debug builds and SemVer pre-releases (0.2.0-rc.1) are marked pre-release
+          if [ "$KIND" = debug ]; then FLAGS+=(--prerelease); TITLE="$TITLE (debug build)"
+          elif [[ "$VERSION" == *-* ]]; then FLAGS+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag "${FLAGS[@]}"
