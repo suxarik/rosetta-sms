@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 ### Added
+- Apache-2.0 `LICENSE` and `NOTICE`.
+- CI: unit tests + debug APK artifacts on every push/PR.
 - Languages tab: "On this device" section with per-language Delete and Delete all (with confirmation and an English-bridge warning).
 - Release build: R8 shrinking + per-ABI APKs (arm64 ≈ 20 MB, down from 82 MB universal debug).
 
