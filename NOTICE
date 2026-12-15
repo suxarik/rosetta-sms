@@ -1,0 +1,9 @@
+Rosetta SMS
+Copyright 2026 suxarik and contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product uses Google ML Kit (Translation, Language Identification) for on-device
+processing. ML Kit is distributed by Google under its own terms
+(https://developers.google.com/ml-kit/terms) and is not covered by this project's license.
+It also uses AndroidX / Jetpack Compose, Kotlin and kotlinx.coroutines (Apache-2.0).

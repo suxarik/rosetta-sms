@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rosetta SMS</string>
+    <string name="translate_with_rosetta">Translate with Rosetta</string>
+    <string name="channel_auto">Translated messages</string>
+    <string name="channel_prompt">Translate prompts</string>
+</resources>
