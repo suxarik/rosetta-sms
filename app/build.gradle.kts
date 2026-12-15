@@ -15,8 +15,23 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing comes from the environment so no key material lives in the repo (see docs/RELEASING.md).
+    // Without these variables the release build is simply left unsigned.
+    val releaseKeystore: String? = System.getenv("ROSETTA_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("ROSETTA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ROSETTA_KEY_ALIAS")
+                keyPassword = System.getenv("ROSETTA_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -37,6 +37,8 @@ git switch main && git merge --no-ff hotfix/0.2.1 && git tag -a v0.2.1 -m "0.2.1
 git switch develop && git merge --no-ff hotfix/0.2.1 && git branch -d hotfix/0.2.1
 ```
 
+Publishing a release (changelog, tag, GitHub release with APKs) is automated — see [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Commits
 [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `build:`, `chore:`. Imperative, ≤72 chars subject.
 
