@@ -107,7 +107,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
 
         SectionCard("Watched apps") {
-            Text("SMS apps are detected automatically. Add RCS/chat apps if you want them translated too.", style = MaterialTheme.typography.bodySmall)
+            Text("Your default SMS app is detected automatically (and follows you if you switch). Add RCS/chat apps if you want them translated too.", style = MaterialTheme.typography.bodySmall)
             smsApps.sortedBy { Apps.label(ctx, it).lowercase() }.forEach { pkg ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(Apps.label(ctx, pkg), Modifier.weight(1f))
