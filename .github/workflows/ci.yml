@@ -29,9 +29,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # Installs the SDK command-line tools and accepts licences so AGP can auto-download
-      # the compile SDK platform it needs.
-      - uses: android-actions/setup-android@v3
+      # The runner image already ships the Android SDK; just accept licences so AGP can
+      # auto-download the compile SDK platform it needs.
+      - name: Accept Android SDK licences
+        run: yes | sdkmanager --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
 
