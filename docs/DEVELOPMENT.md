@@ -50,3 +50,6 @@ docs/                           Documentation + brand/
 
 ## APK size
 Debug builds are unshrunk; release builds use R8 and one APK per ABI (`arm64-v8a`, `armeabi-v7a`; x86 dropped). Roughly: debug universal 82 MB → release arm64 ≈ 20 MB, of which `libtranslate_jni.so` (ML Kit engine) is ≈ 16 MB and is not removable without dropping ML Kit. Language packs are **not** in the APK; they are downloaded to app storage on demand.
+
+## Continuous integration
+`.github/workflows/ci.yml` runs on every push to `main`, `develop`, `release/**`, `hotfix/**` and on every pull request: Gradle wrapper validation → unit tests → `assembleDebug`. The debug APKs (one per CPU architecture) are uploaded as the `rosetta-sms-debug-<sha>` artifact for 14 days; test reports are uploaded when tests fail. Releases are not built or signed in CI yet.
