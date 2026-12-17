@@ -44,6 +44,7 @@ flowchart LR
 - **Watched apps** = the current default SMS app (re-evaluated, so switching SMS apps just works) ∪ user-added apps. Package visibility uses `<queries>`, not `QUERY_ALL_PACKAGES`.
 - **Which message?** The newest entry of the `MessagingStyle` (own outgoing messages skipped); fallback to `EXTRA_BIG_TEXT`/`EXTRA_TEXT`.
 - **Replace original**: we post ours with a stable id derived from the original's key, then `cancelNotification(key)`. We remember keys we cancelled so `onNotificationRemoved` doesn't also remove our translation. If the user reads the thread in the SMS app (original removed by the app), ours is removed too.
+- **Tap behaviour**: the translated notification's content intent opens `MessageActivity` (full translation + original text + *Original in <app>*), which fires the original notification's `PendingIntent` (fallback: the app's launcher intent). The texts are extras of that PendingIntent, kept by the system only while the notification exists.
 - **Silent heads-up**: the translated channel is high-importance but muted — the original app already made the sound.
 - **Failure mode**: if translation isn't possible (pack missing, offline, language undetermined, already in target) the original notification is left untouched.
 

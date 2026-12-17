@@ -35,6 +35,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Opened by tapping a translated notification: full translation + button to the original. -->
+        <activity
+            android:name=".ui.MessageActivity"
+            android:exported="false" />
+
         <!-- Manual translation from anywhere: text-selection menu of ANY app, and the share sheet. -->
         <activity
             android:name=".ui.TranslateTextActivity"

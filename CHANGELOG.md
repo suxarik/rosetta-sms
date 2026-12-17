@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Changed
+- **Tapping a translated notification now opens Rosetta's reader** — the full translation (selectable, scrollable), the original text underneath, and an **Original in <app>** button that jumps to the conversation in Messages (or whichever app posted it), plus Copy translation. Previously the tap went straight to the original and the translation was gone. The texts ride inside the notification's own intent; Rosetta still stores nothing.
+
 ### Fixed
 - **Real SMS ignored on vivo ("Messages · Not watched"):** the phone posts SMS notifications from a helper package (`com.android.mms.service`) rather than the default SMS app. A notification now counts as watched when its tap target, or its package, belongs to a watched app.
 - **Automatic translation never started after an app update or force-stop (vivo, Android 16):** the system left the notification listener unbound until notification access was toggled off and on, and `requestRebind()` didn't help. Opening the app (or tapping *Reconnect*) now re-enables the listener component, which makes the system bind it again.
