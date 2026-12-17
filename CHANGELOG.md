@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Fixed
+- **Real SMS ignored on vivo ("Messages · Not watched"):** the phone posts SMS notifications from a helper package (`com.android.mms.service`) rather than the default SMS app. A notification now counts as watched when its tap target, or its package, belongs to a watched app.
 - **Automatic translation never started after an app update or force-stop (vivo, Android 16):** the system left the notification listener unbound until notification access was toggled off and on, and `requestRebind()` didn't help. Opening the app (or tapping *Reconnect*) now re-enables the listener component, which makes the system bind it again.
 - Home explains how to get past Android's "restricted settings" block for apps installed from a file.
 

@@ -50,7 +50,7 @@ class MessageListenerService : NotificationListenerService() {
         val pkg = sbn.packageName
         if (!settings.enabled || pkg == packageName) return
 
-        if (pkg !in watchedApps(settings)) {
+        if (!isWatched(sbn, watchedApps(settings))) {
             // Help the user find the app that really posts their SMS notifications.
             val n = sbn.notification
             if (n.category == Notification.CATEGORY_MESSAGE || LOOKS_LIKE_MESSAGING.containsMatchIn(pkg)) EventLog.addCandidate(pkg)
@@ -115,6 +115,19 @@ class MessageListenerService : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (selfCancelled.remove(sbn.key)) return // we dismissed it ourselves; keep our translation
         handled.remove(sbn.key)?.let { Notifier.cancel(applicationContext, it.ourId) } // user read it in the app
+    }
+
+    /**
+     * Some phones (vivo, for one) post an SMS app's notifications from a helper package such as
+     * `com.android.mms.service` instead of the app itself. Those still open the SMS app, so a notification
+     * counts as watched if its tap target, or the package itself, belongs to a watched app.
+     */
+    private fun isWatched(sbn: StatusBarNotification, watched: Set<String>): Boolean {
+        val pkg = sbn.packageName
+        if (pkg in watched) return true
+        val creator = runCatching { sbn.notification.contentIntent?.creatorPackage }.getOrNull()
+        if (creator != null && creator in watched) return true
+        return watched.any { pkg.startsWith("$it.") }
     }
 
     private fun watchedApps(settings: Settings): Set<String> {
