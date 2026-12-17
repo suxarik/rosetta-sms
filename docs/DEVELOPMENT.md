@@ -44,6 +44,7 @@ docs/                           Documentation + brand/
 9. Repeat with a second SMS app (Google Messages *and* Samsung Messages, or Fossify).
 
 ## Troubleshooting
+- **Start with Home → Recent activity.** It says whether the listener is connected and, for every notification from a watched app, what happened and why (no text shown). An SMS app that isn't listed as watched appears there with a **Watch** button.
 - **Nothing happens**: Notification access granted? App is in *Watched apps*? Disable battery optimisation for Rosetta if your OEM kills listeners.
 - **"Rosetta" missing from selection menu**: some apps/OEMs hide it under ⋮ / More, or don't support `PROCESS_TEXT`; use Share.
 - **Build: "requires compileSdk 37.2"**: let Gradle install it (accept licenses via `sdkmanager --licenses`).
