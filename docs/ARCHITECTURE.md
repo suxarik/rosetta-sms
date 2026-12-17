@@ -47,6 +47,9 @@ flowchart LR
 - **Silent heads-up**: the translated channel is high-importance but muted — the original app already made the sound.
 - **Failure mode**: if translation isn't possible (pack missing, offline, language undetermined, already in target) the original notification is left untouched.
 
+## Transliteration
+ML Kit's translator only understands native scripts, and its language ID can't recognise Georgian typed in Latin letters. `core/Translit.kt` therefore (1) recognises romanised Georgian by a small vocabulary score, and romanised Russian via ML Kit's `ru-Latn` tag, (2) converts the text to Cyrillic/Mkhedruli with ordered digraph rules, and (3) translates that. The detected code carries a `-Latn` suffix (`ka-Latn`) so the UI says *Georgian (Latin letters)*; rules compare base languages, so a "Georgian" rule matches both forms. Other `-Latn` tags (ar, hi, el, …) are treated as undetermined instead of being mistranslated as the base language.
+
 ## Why ML Kit
 On-device, free, offline after download, ~60 languages, automatic pivot through English for non-English pairs. Trade-off: quality below large cloud models. A pluggable engine interface is on the roadmap.
 
