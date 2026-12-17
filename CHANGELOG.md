@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- Home tab **Recent activity**: shows what the listener did with each notification (translated / skipped and why / failed), metadata only. Message-like apps that aren't watched show up with a **Watch** button.
+- Home tab shows whether the listener is actually connected, with a **Reconnect** button; the app asks Android to rebind the listener every time it is opened.
+- Battery/background guidance for aggressive OEM ROMs (vivo, Xiaomi, …).
+- More text sources for notifications that lack a standard body (text lines, ticker); skipped notifications now record why.
 - Release automation: pushing a `v*` tag builds the APKs and publishes a GitHub release (notes taken from this changelog). Debug pre-release by default; signed, shrunk release builds once signing secrets are configured. See `docs/RELEASING.md`.
 
 ## [0.1.0] - 2026-12-15

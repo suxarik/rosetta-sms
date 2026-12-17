@@ -19,7 +19,10 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class MessageListenerService : NotificationListenerService() {
 
-    private companion object { const val TAG = "RosettaListener" }
+    private companion object {
+        const val TAG = "RosettaListener"
+        val LOOKS_LIKE_MESSAGING = Regex("mms|sms|messag", RegexOption.IGNORE_CASE)
+    }
 
     private class Handled(val textHash: Int, val ourId: Int)
 
@@ -30,10 +33,13 @@ class MessageListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         Log.i(TAG, "listener connected; watching ${Apps.smsApps(this)}")
+        EventLog.setConnected(true)
+        EventLog.add(packageName, "Listener connected", "watching ${Apps.smsApps(this).joinToString()}")
     }
 
     override fun onListenerDisconnected() {
         Log.w(TAG, "listener disconnected")
+        EventLog.setConnected(false)
         // System may unbind us (e.g. after memory pressure); ask to be rebound.
         requestRebind(ComponentName(this, MessageListenerService::class.java))
     }
@@ -41,12 +47,27 @@ class MessageListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val app = rosetta
         val settings = app.store.settings.value
-        if (!settings.enabled || sbn.packageName == packageName) return
-        if (sbn.packageName !in watchedApps(settings)) return
-        Log.i(TAG, "watched notification from ${sbn.packageName}")
-        if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val pkg = sbn.packageName
+        if (!settings.enabled || pkg == packageName) return
 
-        val msg = extract(sbn) ?: return
+        if (pkg !in watchedApps(settings)) {
+            // Help the user find the app that really posts their SMS notifications.
+            val n = sbn.notification
+            if (n.category == Notification.CATEGORY_MESSAGE || LOOKS_LIKE_MESSAGING.containsMatchIn(pkg)) EventLog.addCandidate(pkg)
+            return
+        }
+        Log.i(TAG, "watched notification from $pkg")
+
+        if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
+            EventLog.add(pkg, "Skipped", "group summary notification")
+            return
+        }
+        val extracted = extract(sbn)
+        val msg = extracted.msg
+        if (msg == null) {
+            EventLog.add(pkg, "Skipped", extracted.why)
+            return
+        }
         val hash = msg.text.hashCode()
         if (handled[sbn.key]?.textHash == hash) return // same content re-posted (e.g. read/reply update)
         handled[sbn.key] = Handled(hash, Notifier.idFor(sbn.key))
@@ -56,24 +77,36 @@ class MessageListenerService : NotificationListenerService() {
             val decision = RuleEngine.decide(app.store.rules.value, settings, msg, detected)
             // Metadata only — message text and sender are never logged.
             Log.i(TAG, "detected=$detected mode=${decision.mode} target=${decision.target} rule=${decision.reason} len=${msg.text.length}")
+            val lang = detected?.let { Langs.name(it) } ?: "language unknown"
             when (decision.mode) {
-                Mode.OFF -> Unit
+                Mode.OFF -> EventLog.add(pkg, "Off", "rule \"${decision.reason}\" ($lang)")
                 Mode.MANUAL -> {
                     if (settings.manualPrompts && detected != null && detected != decision.target) {
                         Notifier.postPrompt(applicationContext, sbn, msg, detected, decision.target)
+                        EventLog.add(pkg, "Manual", "prompt shown ($lang → ${Langs.name(decision.target)})")
+                    } else {
+                        EventLog.add(pkg, "Skipped", if (detected == null) "language not detected (${msg.text.length} chars)" else "already in ${Langs.name(decision.target)}")
                     }
                 }
                 Mode.AUTO -> {
                     val r = app.engine.translate(msg.text, decision.target, from = detected, wifiOnly = settings.wifiOnlyDownloads)
                     Log.i(TAG, "translate result=${r::class.simpleName}" + ((r as? TResult.Failed)?.let { " error=${it.error::class.simpleName}: ${it.error.message}" } ?: ""))
-                    if (r is TResult.Ok) {
-                        Notifier.postTranslated(applicationContext, sbn, msg, r)
-                        if (settings.replaceOriginal && sbn.isClearable) {
-                            selfCancelled += sbn.key
-                            cancelNotification(sbn.key)
+                    when (r) {
+                        is TResult.Ok -> {
+                            Notifier.postTranslated(applicationContext, sbn, msg, r)
+                            EventLog.add(pkg, "Translated", "${Langs.name(r.from)} → ${Langs.name(r.to)}")
+                            if (settings.replaceOriginal && sbn.isClearable) {
+                                selfCancelled += sbn.key
+                                cancelNotification(sbn.key)
+                            }
                         }
+                        is TResult.Same -> EventLog.add(pkg, "Skipped", "already in ${Langs.name(r.lang)}")
+                        TResult.Undetermined -> EventLog.add(pkg, "Skipped", "language not detected (${msg.text.length} chars — too short?)")
+                        is TResult.Failed -> EventLog.add(
+                            pkg, "Failed",
+                            "${r.error::class.simpleName} — language pack missing? " + if (settings.wifiOnlyDownloads) "(Wi-Fi-only downloads is on)" else "",
+                        )
                     }
-                    // Same / Undetermined / Failed: leave the original notification alone.
                 }
             }
         }
@@ -92,25 +125,34 @@ class MessageListenerService : NotificationListenerService() {
         return sms + settings.extraApps
     }
 
+    private class Extracted(val msg: IncomingMessage?, val why: String = "")
+
     /** Pulls the newest message out of a notification (MessagingStyle when available, plain text otherwise). */
-    private fun extract(sbn: StatusBarNotification): IncomingMessage? {
+    private fun extract(sbn: StatusBarNotification): Extracted {
         val n = sbn.notification
         val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val last = style?.messages?.lastOrNull()
 
         // Don't translate the user's own outgoing messages echoed in the conversation notification.
         val me = style?.user?.key
-        if (me != null && last?.person?.key == me) return null
+        if (me != null && last?.person?.key == me) return Extracted(null, "your own outgoing message")
 
+        val extras = n.extras
         val text = last?.text?.toString()
-            ?: n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            ?: n.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-        if (text.isNullOrBlank()) return null
+            ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+            ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.lastOrNull()?.toString()
+            ?: n.tickerText?.toString()
+        if (text.isNullOrBlank()) {
+            // Some OEM SMS apps use a custom layout with no readable text. Report which fields exist (names only).
+            val keys = extras.keySet().filter { it.startsWith("android.") }.joinToString { it.removePrefix("android.") }
+            return Extracted(null, "no readable text (messagingStyle=${style != null}, fields: $keys)")
+        }
 
         val sender = last?.person?.name?.toString()
             ?: style?.conversationTitle?.toString()
-            ?: n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-            ?: Apps.label(this, sbn.packageName)
-        return IncomingMessage(sbn.packageName, sender.ifBlank { Apps.label(this, sbn.packageName) }, text)
+            ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+            ?: ""
+        return Extracted(IncomingMessage(sbn.packageName, sender.ifBlank { Apps.label(this, sbn.packageName) }, text))
     }
 }

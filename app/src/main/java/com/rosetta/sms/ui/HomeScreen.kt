@@ -1,10 +1,12 @@
 package com.rosetta.sms.ui
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Column as Col
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,7 +49,11 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rosetta.sms.core.Apps
+import com.rosetta.sms.core.EventLog
+import com.rosetta.sms.core.MessageListenerService
 import com.rosetta.sms.rosetta
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier) {
@@ -59,12 +66,16 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     var postOk by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) {
         listenerOk = ctx.packageName in NotificationManagerCompat.getEnabledListenerPackages(ctx)
+        // If the OS stopped our listener (e.g. app swiped away on an aggressive ROM), opening the app revives it.
+        if (listenerOk) runCatching { NotificationListenerService.requestRebind(ComponentName(ctx, MessageListenerService::class.java)) }
         postOk = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         onPauseOrDispose { }
     }
     val askPost = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { postOk = it }
 
+    val connectedAt by EventLog.connectedAt.collectAsState()
+    val events by EventLog.events.collectAsState()
     var picking by remember { mutableStateOf(false) }
     val smsApps = remember { Apps.smsApps(ctx) }
 
@@ -82,12 +93,48 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             StatusRow("Notification access", listenerOk, "Lets Rosetta see incoming messages") {
                 ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             }
+            if (listenerOk) {
+                StatusRow(
+                    "Listening for messages", connectedAt != null,
+                    if (connectedAt != null) "Connected since ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(connectedAt!!))}"
+                    else "Not connected — the system stopped it or hasn't started it yet",
+                    fixLabel = "Reconnect",
+                ) { NotificationListenerService.requestRebind(ComponentName(ctx, MessageListenerService::class.java)) }
+            }
             if (Build.VERSION.SDK_INT >= 33) {
                 StatusRow("Post notifications", postOk, "Needed to show translations") {
                     askPost.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
             SwitchRow("Translation enabled", checked = settings.enabled) { v -> store.updateSettings { it.copy(enabled = v) } }
+            Text(
+                "Phones from vivo, Xiaomi, Huawei, OnePlus, Samsung… may stop background apps. If automatic translation stops working, allow Rosetta to run in the background (Autostart / unrestricted battery) and lock it in the recent-apps list — swiping it away can disable it.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton({ ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) { Text("Battery settings") }
+        }
+
+        SectionCard("Recent activity") {
+            Text(
+                "What Rosetta did with notifications from watched apps — no message text is shown or stored. If nothing appears here after you receive an SMS, the SMS app's notifications aren't reaching Rosetta.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (events.isEmpty()) Text("No activity yet.", style = MaterialTheme.typography.bodyMedium)
+            events.take(12).forEach { e ->
+                Col(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Col(Modifier.weight(1f)) {
+                            Text(
+                                "${DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(e.time))} · ${Apps.label(ctx, e.pkg)} · ${e.kind}",
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            if (e.detail.isNotBlank()) Text(e.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (e.candidate) Button({ store.updateSettings { it.copy(extraApps = it.extraApps + e.pkg) } }) { Text("Watch") }
+                    }
+                }
+            }
+            if (events.isNotEmpty()) TextButton({ EventLog.clear() }) { Text("Clear") }
         }
 
         SectionCard("Default behaviour") {
@@ -140,7 +187,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StatusRow(title: String, ok: Boolean, hint: String, onFix: () -> Unit) {
+private fun StatusRow(title: String, ok: Boolean, hint: String, fixLabel: String = "Grant", onFix: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(
             if (ok) Icons.Default.CheckCircle else Icons.Default.Warning, null,
@@ -150,7 +197,7 @@ private fun StatusRow(title: String, ok: Boolean, hint: String, onFix: () -> Uni
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!ok) Button(onFix) { Text("Grant") }
+        if (!ok) Button(onFix) { Text(fixLabel) }
     }
 }
 
