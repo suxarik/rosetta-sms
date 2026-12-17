@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.rosetta.sms.R
+import com.rosetta.sms.ui.MessageActivity
 
 object Notifier {
     const val TAG = "rosetta"
@@ -37,10 +38,12 @@ object Notifier {
 
     /** Auto mode: show the translation in place of the original. Copies the original's actions (reply, mark read…). */
     fun postTranslated(ctx: Context, sbn: StatusBarNotification, msg: IncomingMessage, r: TResult.Ok) {
+        val id = idFor(sbn.key)
         val b = base(ctx, CH_TRANSLATED, sbn, msg)
         styleTranslated(b, msg, r)
+        b.setContentIntent(readIntent(ctx, id, msg, r, sbn.notification.contentIntent))
         copyActions(b, sbn.notification)
-        notify(ctx, idFor(sbn.key), b.build())
+        notify(ctx, id, b.build())
     }
 
     /** Manual mode: quiet prompt with a Translate button. Original notification is left untouched. */
@@ -63,6 +66,8 @@ object Notifier {
         val b = if (existing != null) base(ctx, CH_TRANSLATED, existing, existing.`when`, msg)
         else NotificationCompat.Builder(ctx, CH_TRANSLATED).setSmallIcon(R.drawable.ic_stat_translate).setContentTitle(msg.sender)
         styleTranslated(b, msg, r)
+        // On a prompt, the content intent is still the original app's: keep it behind the "Original" button.
+        b.setContentIntent(readIntent(ctx, id, msg, r, existing?.contentIntent))
         if (existing != null) {
             for (i in 1 until NotificationCompat.getActionCount(existing)) { // skip #0 = Translate
                 NotificationCompat.getAction(existing, i)?.let(b::addAction)
@@ -112,6 +117,20 @@ object Notifier {
         for (i in 0 until NotificationCompat.getActionCount(from)) {
             NotificationCompat.getAction(from, i)?.let(b::addAction)
         }
+    }
+
+    /** Tapping a translation opens Rosetta's reader (full text + Original button), not the original app. */
+    private fun readIntent(ctx: Context, id: Int, msg: IncomingMessage, r: TResult.Ok, original: PendingIntent?): PendingIntent {
+        val intent = Intent(ctx, MessageActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(MessageActivity.EXTRA_SENDER, msg.sender)
+            .putExtra(MessageActivity.EXTRA_ORIGINAL, msg.text)
+            .putExtra(MessageActivity.EXTRA_TRANSLATION, r.text)
+            .putExtra(MessageActivity.EXTRA_FROM, r.from)
+            .putExtra(MessageActivity.EXTRA_TO, r.to)
+            .putExtra(MessageActivity.EXTRA_PKG, msg.pkg)
+            .putExtra(MessageActivity.EXTRA_OPEN_ORIGINAL, original)
+        return PendingIntent.getActivity(ctx, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     private fun translateIntent(ctx: Context, id: Int, msg: IncomingMessage, target: String, from: String?): PendingIntent {
