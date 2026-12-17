@@ -33,25 +33,38 @@ class TranslationEngine {
     private val translators = ConcurrentHashMap<String, Translator>()
     private val modelManager get() = RemoteModelManager.getInstance()
 
-    /** @return ML Kit translate-language code, or null if undetermined / unsupported. */
+    /**
+     * @return ML Kit translate-language code (with a "-Latn" suffix when the text is that language typed in
+     * Latin letters, e.g. "ka-Latn"), or null if undetermined / unsupported.
+     */
     suspend fun detect(text: String): String? {
+        if (Translit.looksLikeRomanizedGeorgian(text)) return "ka-Latn"
         val tag = langId.identifyLanguage(text).await()
         if (tag == "und") return null
+        if (Translit.isRomanized(tag)) {
+            // Romanised text of a language we can't convert back (Arabic, Hindi…) would be mistranslated.
+            return Translit.base(tag).takeIf { it in Translit.supported }?.let { it + Translit.SUFFIX }
+        }
         return TranslateLanguage.fromLanguageTag(tag)
             ?: TranslateLanguage.fromLanguageTag(tag.substringBefore('-'))
     }
 
     suspend fun translate(text: String, to: String, from: String? = null, wifiOnly: Boolean = false): TResult {
         return try {
-            val src = from ?: detect(text) ?: return TResult.Undetermined
-            if (src == to) return TResult.Same(src)
+            val detected = from ?: detect(text) ?: return TResult.Undetermined
+            val src = Translit.base(detected)
+            // Latin-letter text in a language with its own script: convert to that script first.
+            val romanized = Translit.isRomanized(detected) || (src in Translit.supported && Translit.isMostlyLatin(text))
+            val input = if (romanized) Translit.toNative(text, src) else text
+            val shown = if (romanized) src + Translit.SUFFIX else src
+            if (src == to) return if (romanized) TResult.Ok(input, shown, to) else TResult.Same(src)
             val translator = translators.getOrPut("$src>$to") {
                 Translation.getClient(
                     TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(to).build()
                 )
             }
             translator.downloadModelIfNeeded(conditions(wifiOnly)).await()
-            TResult.Ok(translator.translate(text).await(), src, to)
+            TResult.Ok(translator.translate(input).await(), shown, to)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -75,9 +88,11 @@ class TranslationEngine {
 }
 
 object Langs {
-    fun name(code: String): String =
-        Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault()).ifBlank { code }
+    fun name(code: String): String {
+        val base = Locale.forLanguageTag(Translit.base(code)).getDisplayLanguage(Locale.getDefault()).ifBlank { code }
             .replaceFirstChar { it.uppercase() }
+        return if (Translit.isRomanized(code)) "$base (Latin letters)" else base
+    }
 
     /** All languages ML Kit can translate, sorted by localized name. */
     val all: List<String> by lazy { TranslateLanguage.getAllLanguages().sortedBy { name(it) } }

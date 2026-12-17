@@ -41,6 +41,7 @@ No need to make Rosetta your default SMS app, and no SMS permissions are request
 - **Auto or manual**, globally or per rule. Manual shows a quiet notification with a *Translate* button.
 - **Rules** (first match wins): by app, sender name/number (contains or `re:` regex), and detected language → auto / manual / off + target language. [Details](docs/RULES.md).
 - **Language detection** per message; skips messages already in your target language.
+- **Transliterated messages** (a language typed in Latin letters, e.g. Georgian *"gamarjoba, rogor xar?"* or Russian *"privet, kak dela"*) are converted back to the native script and then translated. Best-effort — chat spelling varies. Georgian and Russian for now.
 - **Offline** once language packs are downloaded (~30 MB each, ~60 languages). The **Languages** tab shows what's on the device and lets you delete any pack or all of them.
 - **Small**: ~20 MB release APK per CPU architecture (of which ~16 MB is Google's on-device translation engine).
 - **Private by design** — see [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -73,6 +74,7 @@ More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 - **Can't edit the SMS app's own thread view.** Auto mode translates the *notification*; to translate inside the conversation use the selection menu.
 - Depends on the SMS app posting a notification with the message text. Apps/OS settings that suppress notifications mean nothing to translate.
 - Auto mode needs the language pack on the device; if it can't be downloaded (e.g. cellular with Wi-Fi-only on), the original notification is left alone.
+- Transliteration is rule-based: it recognises Georgian by common words and Russian via ML Kit, and the conversion can't resolve every spelling ambiguity (e.g. `c`/`ts`, `t`/`T`). Other romanised languages (Arabic, Hindi, Greek…) aren't converted yet and are skipped rather than mistranslated.
 - Language detection on very short messages ("ok", "👍") is unreliable; these are skipped.
 - If you publish this on Google Play, notification-listener apps get extra policy scrutiny — see [docs/PRIVACY.md](docs/PRIVACY.md).
 

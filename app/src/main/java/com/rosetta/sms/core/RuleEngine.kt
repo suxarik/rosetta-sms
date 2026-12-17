@@ -14,7 +14,7 @@ object RuleEngine {
 
     fun matches(rule: Rule, msg: IncomingMessage, detected: String?): Boolean {
         if (rule.app != null && rule.app != msg.pkg) return false
-        if (rule.fromLang != null && rule.fromLang != detected) return false
+        if (rule.fromLang != null && (detected == null || Translit.base(rule.fromLang) != Translit.base(detected))) return false
         val pattern = rule.sender?.trim().orEmpty()
         if (pattern.isNotEmpty() && !senderMatches(pattern, msg.sender)) return false
         return true
