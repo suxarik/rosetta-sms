@@ -1,12 +1,10 @@
 package com.rosetta.sms.ui
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import android.service.notification.NotificationListenerService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +48,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.rosetta.sms.core.Apps
 import com.rosetta.sms.core.EventLog
-import com.rosetta.sms.core.MessageListenerService
+import com.rosetta.sms.core.ListenerHealth
 import com.rosetta.sms.rosetta
 import java.text.DateFormat
 import java.util.Date
@@ -67,7 +65,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     LifecycleResumeEffect(Unit) {
         listenerOk = ctx.packageName in NotificationManagerCompat.getEnabledListenerPackages(ctx)
         // If the OS stopped our listener (e.g. app swiped away on an aggressive ROM), opening the app revives it.
-        if (listenerOk) runCatching { NotificationListenerService.requestRebind(ComponentName(ctx, MessageListenerService::class.java)) }
+        if (listenerOk && EventLog.connectedAt.value == null) ListenerHealth.rebind(ctx)
         postOk = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         onPauseOrDispose { }
@@ -93,13 +91,17 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             StatusRow("Notification access", listenerOk, "Lets Rosetta see incoming messages") {
                 ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
             }
+            if (!listenerOk) Text(
+                "If the switch is greyed out or refuses to turn on (apps installed from a file/GitHub are \"restricted\"): open Android Settings → Apps → Rosetta SMS → ⋮ menu → Allow restricted settings, then try again.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (listenerOk) {
                 StatusRow(
                     "Listening for messages", connectedAt != null,
                     if (connectedAt != null) "Connected since ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(connectedAt!!))}"
                     else "Not connected — the system stopped it or hasn't started it yet",
                     fixLabel = "Reconnect",
-                ) { NotificationListenerService.requestRebind(ComponentName(ctx, MessageListenerService::class.java)) }
+                ) { ListenerHealth.rebind(ctx) }
             }
             if (Build.VERSION.SDK_INT >= 33) {
                 StatusRow("Post notifications", postOk, "Needed to show translations") {

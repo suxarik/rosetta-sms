@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Fixed
+- **Automatic translation never started after an app update or force-stop (vivo, Android 16):** the system left the notification listener unbound until notification access was toggled off and on, and `requestRebind()` didn't help. Opening the app (or tapping *Reconnect*) now re-enables the listener component, which makes the system bind it again.
+- Home explains how to get past Android's "restricted settings" block for apps installed from a file.
+
 ### Added
 - Home tab **Recent activity**: shows what the listener did with each notification (translated / skipped and why / failed), metadata only. Message-like apps that aren't watched show up with a **Watch** button.
 - Home tab shows whether the listener is actually connected, with a **Reconnect** button; the app asks Android to rebind the listener every time it is opened.
